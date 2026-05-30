@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lista de Compras Inteligente</title>
+<style>
+:root{
+  --blue:#2563eb;
+  --blue-dark:#1d4ed8;
+  --green:#16a34a;
+  --green-light:#dcfce7;
+  --bg:#f3f6fb;
+  --card:#ffffff;
+  --text:#1f2937;
+  --muted:#6b7280;
+  --border:#dbe3ef;
+  --danger:#ef4444;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Arial, Helvetica, sans-serif;
+  background:var(--bg);
+  color:var(--text);
+}
+.app{
+  max-width:780px;
+  margin:auto;
+  padding:16px;
+  padding-bottom:110px;
+}
+header{
+  background:linear-gradient(135deg,#2563eb,#16a34a);
+  color:white;
+  padding:22px;
+  border-radius:22px;
+  margin-bottom:16px;
+  box-shadow:0 10px 25px #0002;
+}
+header h1{margin:0;font-size:1.55rem}
+header p{margin:6px 0 0;opacity:.92}
+.card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:18px;
+  padding:14px;
+  margin-bottom:14px;
+  box-shadow:0 5px 14px #0000000d;
+}
+label{font-weight:bold;font-size:.9rem}
+select,input{
+  width:100%;
+  padding:11px;
+  border-radius:12px;
+  border:1px solid var(--border);
+  font-size:1rem;
+  margin-top:6px;
+  background:white;
+}
+.category h2{
+  font-size:1.1rem;
+  margin:0 0 10px;
+}
+.item{
+  display:grid;
+  grid-template-columns:28px 1fr 120px;
+  gap:8px;
+  align-items:center;
+  padding:10px 0;
+  border-top:1px solid #eef2f7;
+}
+.item:first-of-type{border-top:0}
+.item input[type="checkbox"]{
+  width:22px;
+  height:22px;
+  margin:0;
+}
+.item span{font-size:.96rem}
+.item input.qty{padding:9px;font-size:.9rem}
+.option-box{
+  grid-column:2 / 4;
+  display:none;
+  padding:10px;
+  background:#f8fafc;
+  border:1px solid var(--border);
+  border-radius:14px;
+  margin-top:4px;
+}
+.option-box.active{display:block}
+.option-title{
+  font-weight:bold;
+  font-size:.88rem;
+  color:#334155;
+  margin-bottom:8px;
+}
+.option-row{
+  display:grid;
+  grid-template-columns:28px 1fr 110px;
+  gap:8px;
+  align-items:center;
+  padding:7px 0;
+  border-top:1px solid #e5e7eb;
+}
+.option-row:first-of-type{border-top:0}
+.option-row input[type="checkbox"]{
+  width:20px;
+  height:20px;
+}
+.option-row input{
+  margin-top:0;
+  padding:8px;
+  font-size:.88rem;
+}
+.option-help{
+  color:var(--muted);
+  font-size:.78rem;
+  margin-top:6px;
+}
+.actions{
+  position:fixed;
+  left:0;
+  right:0;
+  bottom:0;
+  background:white;
+  border-top:1px solid var(--border);
+  padding:12px;
+  z-index:10;
+}
+.actions-inner{
+  max-width:780px;
+  margin:auto;
+  display:grid;
+  gap:8px;
+}
+button{
+  border:0;
+  border-radius:14px;
+  padding:13px 14px;
+  font-size:1rem;
+  font-weight:bold;
+  cursor:pointer;
+}
+.primary{background:var(--blue);color:white}
+.primary:hover{background:var(--blue-dark)}
+.success{background:var(--green);color:white}
+.gray{background:#e5e7eb;color:#111827}
+.danger{background:var(--danger);color:white}
+.row{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+}
+.hidden{display:none!important}
+.final-item{
+  display:flex;
+  gap:10px;
+  align-items:center;
+  padding:12px;
+  border-radius:14px;
+  background:#f9fafb;
+  border:1px solid var(--border);
+  margin-bottom:8px;
+  cursor:pointer;
+}
+.final-item.done{
+  background:var(--green-light);
+  color:#166534;
+  text-decoration:line-through;
+}
+.final-item input{
+  width:22px;
+  height:22px;
+  margin:0;
+}
+.progress-wrap{
+  background:#e5e7eb;
+  height:16px;
+  border-radius:999px;
+  overflow:hidden;
+  margin-top:8px;
+}
+.progress-bar{
+  height:100%;
+  width:0%;
+  background:var(--green);
+  transition:.3s;
+}
+.small{
+  font-size:.85rem;
+  color:var(--muted);
+}
+.history-item{
+  padding:10px;
+  border:1px solid var(--border);
+  border-radius:14px;
+  margin-top:8px;
+  background:#f9fafb;
+}
+.history-item strong{display:block}
+.history-actions{
+  display:flex;
+  gap:8px;
+  margin-top:8px;
+  flex-wrap:wrap;
+}
+.history-actions button{
+  padding:8px 10px;
+  font-size:.85rem;
+}
+.badge{
+  display:inline-block;
+  background:#eff6ff;
+  color:#1d4ed8;
+  border:1px solid #bfdbfe;
+  padding:4px 8px;
+  border-radius:999px;
+  font-size:.78rem;
+  margin-top:6px;
+}
+@media(max-width:560px){
+  .app{padding:12px;padding-bottom:125px}
+  .item{grid-template-columns:28px 1fr}
+  .item input.qty{grid-column:2 / 3}
+  .option-box{grid-column:2 / 3}
+  .option-row{grid-template-columns:26px 1fr}
+  .option-row input.option-qty{grid-column:2 / 3}
+  .row{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<header>
+  <h1>🛒 Lista de Compras</h1>
+  <p>Selecione os itens, informe quantidades e marque no supermercado.</p>
+</header>
+
+<section id="screenSetup">
+
+  <div class="card">
+    <label>Quem vai fazer as compras?</label>
+    <select id="buyer">
+      <option value="Erico">Érico</option>
+      <option value="Monique">Monique</option>
+    </select>
+  </div>
+
+  <div id="categories"></div>
+
+  <div class="card">
+    <h2>📁 Histórico de Listas</h2>
+    <input id="historySearch" placeholder="Buscar no histórico..." oninput="renderHistory()" />
+    <div id="historyList"></div>
+  </div>
+
+</section>
+
+<section id="screenFinal" class="hidden">
+
+  <div class="card">
+    <h2>Lista Final</h2>
+    <p class="small" id="finalBuyer"></p>
+    <div class="progress-wrap">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+    <p class="small" id="progressText">0% concluído</p>
+  </div>
+
+  <div id="finalList"></div>
+
+</section>
+
+</div>
+
+<div class="actions">
+  <div class="actions-inner" id="setupActions">
+    <button class="primary" onclick="generateList()">🛒 Gerar Lista</button>
+    <div class="row">
+      <button class="gray" onclick="importJson()">📥 Importar JSON</button>
+      <button class="gray" onclick="exportCurrentJson()">📤 Exportar JSON</button>
+    </div>
+  </div>
+
+  <div class="actions-inner hidden" id="finalActions">
+    <button class="gray" onclick="backToEdit()">⬅️ Voltar e Editar</button>
+    <div class="row">
+      <button class="success" onclick="saveList()">💾 Salvar Lista</button>
+      <button class="primary" onclick="sendWhatsApp()">📲 Enviar WhatsApp</button>
+    </div>
+    <button class="gray" onclick="exportCurrentJson()">📤 Exportar JSON</button>
+  </div>
+</div>
+
+<input type="file" id="fileInput" accept=".json" class="hidden" />
+
+<script>
+const buyers = {
+  Erico: { label: "Érico", phone: "5585986555766" },
+  Monique: { label: "Monique", phone: "5585986865028" }
+};
+
+const database = [
+  {
+    name: "🌾 Mercearia e Grãos",
+    items: [
+      {name:"Arroz"},
+      {name:"Feijão", multi:true, options:["Feijão preto","Feijão Carioca","Feijão Verde","Feijão de Corda"]},
+      {name:"Macarrão"},
+      {name:"Café"},
+      {name:"Aveia"},
+      {name:"Açúcar"},
+      {name:"Cuscuz"},
+      {name:"Batata palha"},
+      {name:"Passata de tomate"},
+      {name:"Ketchup"}
+    ]
+  },
+  {
+    name: "🥩 Frigorífico e Carnes",
+    items: [
+      {name:"Filet Suíno"},
+      {name:"Carne moída"},
+      {name:"Frango"},
+      {name:"Bovino"},
+      {name:"Suíno"},
+      {name:"Linguiça"}
+    ]
+  },
+  {
+    name: "🥦 Hortifrúti",
+    items: [
+      {name:"Verduras", multi:true, options:["Alface americana","Brócolis"]},
+      {name:"Frutas", multi:true, options:["Laranjas","Mamão","Banana","Maçã","Melancia","Melão"]},
+      {name:"Cebola"},
+      {name:"Alho"},
+      {name:"Tomate"},
+      {name:"Tomate cereja"},
+      {name:"Cheiro verde"},
+      {name:"Batatas inglesas"}
+    ]
+  },
+  {
+    name: "🥛 Laticínios e Frios",
+    items: [
+      {name:"Ovos"},
+      {name:"Leite de caixa"},
+      {name:"Leite ninho"},
+      {name:"Manteiga"},
+      {name:"Queijo mozarela / mussarela"},
+      {name:"Mortadela"},
+      {name:"Creme de leite"}
+    ]
+  },
+  {
+    name: "🥖 Padaria",
+    items: [{name:"Pão"}]
+  },
+  {
+    name: "❄️ Congelados",
+    items: [
+      {name:"Polpa de fruta", multi:true, options:["Caju","Cajá","Acerola","Goiaba"]}
+    ]
+  },
+  {
+    name: "🧻 Higiene, Bebês e Limpeza",
+    items: [
+      {name:"Papel toalha"},
+      {name:"Papel Higiênico"},
+      {name:"Sabão das crianças"},
+      {name:"Fralda XG"}
+    ]
+  }
+];
+
+let currentList = [];
+let selectedState = {};
+
+function slug(text){
+  return text.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9]/g,"_");
+}
+
+function renderSetup(){
+  const wrap = document.getElementById("categories");
+  wrap.innerHTML = "";
+
+  database.forEach(cat=>{
+    const card = document.createElement("div");
+    card.className = "card category";
+    card.innerHTML = `<h2>${cat.name}</h2>`;
+
+    cat.items.forEach(item=>{
+      const id = slug(cat.name + "_" + item.name);
+      const row = document.createElement("div");
+      row.className = "item";
+
+      row.innerHTML = `
+        <input type="checkbox" id="chk_${id}" onchange="toggleOptions('${id}')">
+        <span>${item.name}</span>
+        <input class="qty" id="qty_${id}" placeholder="${item.multi ? 'Qtd. geral' : 'Qtd./peso'}">
+      `;
+
+      if(item.options && item.multi){
+        const box = document.createElement("div");
+        box.className = "option-box";
+        box.id = "optbox_" + id;
+        box.innerHTML = `
+          <div class="option-title">Escolha um ou mais tipos:</div>
+          ${item.options.map(opt=>{
+            const optId = slug(id + "_" + opt);
+            return `
+              <div class="option-row">
+                <input type="checkbox" id="optchk_${optId}">
+                <span>${opt}</span>
+                <input class="option-qty" id="optqty_${optId}" placeholder="Qtd./peso">
+              </div>
+            `;
+          }).join("")}
+          <div class="option-help">Se marcar o item principal e não escolher nenhum tipo, será usado o nome geral do item. Se a quantidade ficar em branco, será usado 1.</div>
+        `;
+        row.appendChild(box);
+      }
+
+      card.appendChild(row);
+    });
+
+    wrap.appendChild(card);
+  });
+
+  restoreSetupState();
+}
+
+function toggleOptions(id){
+  const chk = document.getElementById("chk_" + id);
+  const box = document.getElementById("optbox_" + id);
+  if(box){
+    box.classList.toggle("active", chk.checked);
+  }
+}
+
+function collectSetupState(){
+  selectedState = {};
+  database.forEach(cat=>{
+    cat.items.forEach(item=>{
+      const id = slug(cat.name + "_" + item.name);
+      const chk = document.getElementById("chk_" + id);
+      const qty = document.getElementById("qty_" + id);
+
+      const optionStates = {};
+      if(item.options && item.multi){
+        item.options.forEach(opt=>{
+          const optId = slug(id + "_" + opt);
+          optionStates[opt] = {
+            checked: document.getElementById("optchk_" + optId)?.checked || false,
+            qty: document.getElementById("optqty_" + optId)?.value || ""
+          };
+        });
+      }
+
+      selectedState[id] = {
+        checked: chk?.checked || false,
+        qty: qty?.value || "",
+        options: optionStates
+      };
+    });
+  });
+}
+
+function restoreSetupState(){
+  Object.keys(selectedState).forEach(id=>{
+    const state = selectedState[id];
+    const chk = document.getElementById("chk_" + id);
+    const qty = document.getElementById("qty_" + id);
+
+    if(chk) chk.checked = state.checked;
+    if(qty) qty.value = state.qty || "";
+    toggleOptions(id);
+
+    if(state.options){
+      Object.keys(state.options).forEach(opt=>{
+        const optId = slug(id + "_" + opt);
+        const optState = state.options[opt];
+        const optChk = document.getElementById("optchk_" + optId);
+        const optQty = document.getElementById("optqty_" + optId);
+        if(optChk) optChk.checked = optState.checked || false;
+        if(optQty) optQty.value = optState.qty || "";
+      });
+    }
+  });
+}
+
+function generateList(){
+  collectSetupState();
+  currentList = [];
+
+  database.forEach(cat=>{
+    cat.items.forEach(item=>{
+      const id = slug(cat.name + "_" + item.name);
+      const st = selectedState[id];
+
+      if(st && st.checked){
+        if(item.multi && item.options){
+          const selectedOptions = Object.entries(st.options || {}).filter(([_, o])=>o.checked);
+
+          if(selectedOptions.length){
+            selectedOptions.forEach(([optName, optState])=>{
+              currentList.push({
+                id: slug(id + "_" + optName),
+                parentId: id,
+                category: cat.name,
+                name: optName,
+                quantity: (optState.qty || st.qty || "1").trim() || "1",
+                done: false
+              });
+            });
+          }else{
+            currentList.push({
+              id,
+              category: cat.name,
+              name: item.name,
+              quantity: (st.qty || "1").trim() || "1",
+              done: false
+            });
+          }
+        }else{
+          currentList.push({
+            id,
+            category: cat.name,
+            name: item.name,
+            quantity: (st.qty || "1").trim() || "1",
+            done: false
+          });
+        }
+      }
+    });
+  });
+
+  if(currentList.length === 0){
+    alert("Selecione pelo menos um item.");
+    return;
+  }
+
+  showFinal();
+}
+
+function showFinal(){
+  document.getElementById("screenSetup").classList.add("hidden");
+  document.getElementById("screenFinal").classList.remove("hidden");
+  document.getElementById("setupActions").classList.add("hidden");
+  document.getElementById("finalActions").classList.remove("hidden");
+
+  const buyerKey = document.getElementById("buyer").value;
+  document.getElementById("finalBuyer").textContent = "Comprador: " + buyers[buyerKey].label;
+
+  renderFinal();
+}
+
+function renderFinal(){
+  const wrap = document.getElementById("finalList");
+  wrap.innerHTML = "";
+
+  const grouped = {};
+  currentList.forEach(item=>{
+    if(!grouped[item.category]) grouped[item.category] = [];
+    grouped[item.category].push(item);
+  });
+
+  Object.keys(grouped).forEach(cat=>{
+    const card = document.createElement("div");
+    card.className = "card category";
+    card.innerHTML = `<h2>${cat}</h2>`;
+
+    grouped[cat].forEach(item=>{
+      const div = document.createElement("div");
+      div.className = "final-item " + (item.done ? "done" : "");
+      div.onclick = () => toggleDone(item.id);
+      div.innerHTML = `
+        <input type="checkbox" ${item.done ? "checked" : ""}>
+        <span>${item.quantity} - ${item.name}</span>
+      `;
+      card.appendChild(div);
+    });
+
+    wrap.appendChild(card);
+  });
+
+  updateProgress();
+}
+
+function toggleDone(id){
+  const item = currentList.find(i=>i.id === id);
+  if(item){
+    item.done = !item.done;
+    renderFinal();
+  }
+}
+
+function updateProgress(){
+  const total = currentList.length;
+  const done = currentList.filter(i=>i.done).length;
+  const percent = total ? Math.round((done / total) * 100) : 0;
+
+  document.getElementById("progressBar").style.width = percent + "%";
+  document.getElementById("progressText").textContent = `${percent}% concluído (${done}/${total})`;
+}
+
+function backToEdit(){
+  document.getElementById("screenFinal").classList.add("hidden");
+  document.getElementById("screenSetup").classList.remove("hidden");
+  document.getElementById("finalActions").classList.add("hidden");
+  document.getElementById("setupActions").classList.remove("hidden");
+  restoreSetupState();
+}
+
+function buildExportObject(){
+  collectSetupState();
+  return {
+    app: "Lista de Compras Inteligente",
+    version: "2.0",
+    createdAt: new Date().toISOString(),
+    buyer: document.getElementById("buyer").value,
+    selectedState,
+    currentList
+  };
+}
+
+function exportCurrentJson(){
+  const data = buildExportObject();
+  const blob = new Blob([JSON.stringify(data,null,2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "lista-de-compras.json";
+  a.click();
+
+  URL.revokeObjectURL(url);
+}
+
+function importJson(){
+  document.getElementById("fileInput").click();
+}
+
+document.getElementById("fileInput").addEventListener("change", e=>{
+  const file = e.target.files[0];
+  if(!file) return;
+
+  const reader = new FileReader();
+  reader.onload = event=>{
+    try{
+      const data = JSON.parse(event.target.result);
+
+      if(data.buyer) document.getElementById("buyer").value = data.buyer;
+      selectedState = data.selectedState || {};
+      currentList = data.currentList || [];
+
+      renderSetup();
+
+      if(currentList.length){
+        showFinal();
+      }else{
+        alert("Lista importada. Revise os itens na tela inicial.");
+      }
+    }catch(err){
+      alert("Arquivo JSON inválido.");
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = "";
+});
+
+function saveList(){
+  const history = JSON.parse(localStorage.getItem("shoppingHistory") || "[]");
+  const data = buildExportObject();
+
+  data.id = Date.now();
+  data.title = `${buyers[data.buyer].label} - ${new Date().toLocaleString("pt-BR")}`;
+
+  history.unshift(data);
+  localStorage.setItem("shoppingHistory", JSON.stringify(history));
+
+  renderHistory();
+  alert("Lista salva no histórico.");
+}
+
+function renderHistory(){
+  const box = document.getElementById("historyList");
+  const search = document.getElementById("historySearch");
+  const term = search ? search.value.toLowerCase() : "";
+  const history = JSON.parse(localStorage.getItem("shoppingHistory") || "[]");
+
+  const filtered = history.filter(h=>{
+    const text = JSON.stringify(h).toLowerCase();
+    return text.includes(term);
+  });
+
+  box.innerHTML = filtered.length ? "" : `<p class="small">Nenhuma lista encontrada.</p>`;
+
+  filtered.forEach(h=>{
+    const div = document.createElement("div");
+    div.className = "history-item";
+    div.innerHTML = `
+      <strong>${h.title}</strong>
+      <span class="badge">${h.currentList?.length || 0} itens</span>
+      <div class="history-actions">
+        <button class="primary" onclick="openHistory(${h.id})">Abrir</button>
+        <button class="gray" onclick="exportHistory(${h.id})">Exportar</button>
+        <button class="danger" onclick="deleteHistory(${h.id})">Excluir</button>
+      </div>
+    `;
+    box.appendChild(div);
+  });
+}
+
+function openHistory(id){
+  const history = JSON.parse(localStorage.getItem("shoppingHistory") || "[]");
+  const data = history.find(h=>h.id === id);
+  if(!data) return;
+
+  document.getElementById("buyer").value = data.buyer || "Erico";
+  selectedState = data.selectedState || {};
+  currentList = data.currentList || [];
+  renderSetup();
+  showFinal();
+}
+
+function exportHistory(id){
+  const history = JSON.parse(localStorage.getItem("shoppingHistory") || "[]");
+  const data = history.find(h=>h.id === id);
+  if(!data) return;
+
+  const blob = new Blob([JSON.stringify(data,null,2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "lista-salva.json";
+  a.click();
+
+  URL.revokeObjectURL(url);
+}
+
+function deleteHistory(id){
+  if(!confirm("Excluir esta lista do histórico?")) return;
+
+  let history = JSON.parse(localStorage.getItem("shoppingHistory") || "[]");
+  history = history.filter(h=>h.id !== id);
+  localStorage.setItem("shoppingHistory", JSON.stringify(history));
+  renderHistory();
+}
+
+function sendWhatsApp(){
+  if(!currentList.length){
+    alert("Gere ou importe uma lista primeiro.");
+    return;
+  }
+
+  const buyerKey = document.getElementById("buyer").value;
+  const buyer = buyers[buyerKey];
+
+  const grouped = {};
+  currentList.forEach(item=>{
+    if(!grouped[item.category]) grouped[item.category] = [];
+    grouped[item.category].push(item);
+  });
+
+  let lines = [`🛒 Lista de Compras - ${buyer.label}`, ""];
+
+  Object.keys(grouped).forEach(cat=>{
+    lines.push(cat);
+    grouped[cat].forEach(i=>{
+      lines.push(`${i.done ? "✅" : "☐"} ${i.quantity} - ${i.name}`);
+    });
+    lines.push("");
+  });
+
+  lines.push("Arquivo JSON pode ser exportado pelo botão 📤 Exportar JSON.");
+
+  const url = `https://wa.me/${buyer.phone}?text=${encodeURIComponent(lines.join("\n"))}`;
+  window.open(url, "_blank");
+}
+
+renderSetup();
+renderHistory();
+</script>
+</body>
+</html>
